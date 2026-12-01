@@ -60,5 +60,5 @@ app.post("/api/analyze-food", async (req, res) => {
 });
 
 app.use(express.static(path.resolve(dir, "../dist")));
-app.get("*", (_req, res) => res.sendFile(path.resolve(dir, "../dist/index.html")));
+app.get("/{*splat}", (_req, res) => res.sendFile(path.resolve(dir, "../dist/index.html")));
 app.listen(port, () => console.log("TON WLP AI server listening on " + port));
