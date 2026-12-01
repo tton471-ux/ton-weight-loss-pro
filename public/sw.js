@@ -1,1 +1,42 @@
-const BASE="/ton-weight-loss-pro/";const C="ton-wlp-v2";self.addEventListener("install",e=>e.waitUntil(caches.open(C).then(c=>c.addAll([BASE,BASE+"index.html",BASE+"manifest.webmanifest"]))));self.addEventListener("activate",e=>e.waitUntil((async()=>{for(const k of await caches.keys())if(k.startsWith("ton-wlp-")&&k!==C)await caches.delete(k);await self.clients.claim()})()));self.addEventListener("fetch",e=>{if(e.request.method!=="GET"||new URL(e.request.url).pathname.includes("/api/"))return;e.respondWith(caches.match(e.request).then(r=>r||fetch(e.request).then(x=>{if(x.ok){const y=x.clone();caches.open(C).then(c=>c.put(e.request,y))}return x}).catch(()=>caches.match(BASE+"index.html"))))});
+const BASE = "/ton-weight-loss-pro/";
+const CACHE = "ton-wlp-v3";
+
+self.addEventListener("install", event => {
+  self.skipWaiting();
+  event.waitUntil(
+    caches.open(CACHE).then(cache =>
+      cache.addAll([BASE, BASE + "index.html", BASE + "manifest.webmanifest"])
+    )
+  );
+});
+
+self.addEventListener("activate", event => {
+  event.waitUntil((async () => {
+    for (const key of await caches.keys()) {
+      if (key.startsWith("ton-wlp-") && key !== CACHE) await caches.delete(key);
+    }
+    await self.clients.claim();
+  })());
+});
+
+self.addEventListener("fetch", event => {
+  const request = event.request;
+  const url = new URL(request.url);
+
+  if (request.method !== "GET" || url.pathname.includes("/api/")) return;
+  if (url.origin !== self.location.origin) return;
+
+  // Always try the latest app shell/assets first; use the cached shell only offline.
+  event.respondWith((async () => {
+    try {
+      const response = await fetch(request, { cache: "no-cache" });
+      if (response.ok) {
+        const copy = response.clone();
+        caches.open(CACHE).then(cache => cache.put(request, copy));
+      }
+      return response;
+    } catch {
+      return (await caches.match(request)) || (await caches.match(BASE + "index.html"));
+    }
+  })());
+});
