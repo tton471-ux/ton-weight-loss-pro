@@ -15,7 +15,7 @@ React + Vite PWA starter with Express AI endpoint, Capacitor Android wrapper and
 A single `user_records` table stores profile, meals, weight, activity and daily water records as JSONB, keyed by authenticated user, type and record ID. This allows new record types without repeated schema migrations. Indexes support user/date queries.
 
 ## Offline and sync behavior
-The existing app keeps its local-first browser storage. Cloud sync is an explicit authenticated operation; local records remain available offline. The cloud module is in `src/cloud.js`. This starter does not yet include a finished sign-in/sync screen or automatic background conflict resolution; those need to be wired into the UI and tested before production.
+The existing app keeps its local-first browser storage. Cloud sync is an explicit authenticated operation; local records remain available offline. The cloud module is in `src/cloud.js`. The UI now includes email/password sign-up, sign-in, sign-out and a manual Sync button. The current sync operation uploads this device's local snapshot (local values win for matching record IDs), then downloads cloud records. It is not automatic background sync and does not yet propagate deletions or resolve simultaneous edits across devices; treat this as an initial cloud-sync foundation until those behaviors are implemented and tested.
 
 ## Run
 Node.js 20+:
