@@ -1,21 +1,27 @@
 # TON WEIGHT LOSS PRO
 
-React + Vite PWA starter with Express AI endpoint, Capacitor Android wrapper and Supabase cloud sync.
+React + Vite PWA with local-first storage, Google account connection and automatic private Google Drive backup.
 
-## Supabase Cloud Database setup
-1. Create a Supabase project at https://supabase.com.
-2. Open SQL Editor and run `supabase/migrations/001_user_records.sql`.
-3. Copy the Project URL and publishable (or anon) key from Project Settings > API.
-4. Add these environment variables to the web build environment:
-   - `VITE_SUPABASE_URL`
-   - `VITE_SUPABASE_ANON_KEY`
-5. Never put the Supabase service_role key in the browser or APK. Row Level Security is enabled; each authenticated user can access only their own records.
+## Google Drive setup (required before connecting an account)
+1. Open https://console.cloud.google.com/ and create/select a Google Cloud project.
+2. Enable **Google Drive API** for that project.
+3. Configure the Google Auth Platform consent screen (app name, support email and developer contact).
+4. Create an OAuth Client ID of type **Web application**.
+5. Add the exact website origins under Authorized JavaScript origins (for local development, add http://localhost:5173; add your production HTTPS domain when deployed).
+6. Copy the OAuth Client ID into `VITE_GOOGLE_CLIENT_ID` in the build environment, then rebuild/redeploy the web app.
+7. During testing, add the Google accounts as test users in the OAuth consent screen.
 
-## Data model
-A single `user_records` table stores profile, meals, weight, activity and daily water records as JSONB, keyed by authenticated user, type and record ID. This allows new record types without repeated schema migrations. Indexes support user/date queries.
+## How user data is stored
+- Users connect their own Google account through Google Identity Services.
+- TON requests the `drive.appdata` scope plus basic account identity scopes.
+- The app writes one JSON backup file named `ton-weight-loss-pro-backup.json` into that user's hidden Google Drive `appDataFolder`.
+- This appDataFolder is private to this application and does not appear among the user's normal Drive files.
+- The app does not request access to all files in the user's Drive.
+- Data stays in local browser storage while offline. When online and connected, changes are automatically backed up after a short debounce; users can also trigger a manual backup.
+- Access tokens are held in memory only and are not written to localStorage. After a page reload, the user reconnects to Google to grant a fresh token.
 
-## Offline and sync behavior
-The existing app keeps its local-first browser storage. Cloud sync is an explicit authenticated operation; local records remain available offline. The cloud module is in `src/cloud.js`. The UI now includes email/password sign-up, sign-in, sign-out and a manual Sync button. The current sync operation uploads this device's local snapshot (local values win for matching record IDs), then downloads cloud records. It is not automatic background sync and does not yet propagate deletions or resolve simultaneous edits across devices; treat this as an initial cloud-sync foundation until those behaviors are implemented and tested.
+## Important platform note
+The current Google Identity Services token flow is intended for the web/PWA build. Android WebView sign-in should be implemented with a native Android Google Sign-In / OAuth integration before publishing the APK; do not assume the embedded web flow is production-ready inside Android WebView.
 
 ## Run
 Node.js 20+:
@@ -24,7 +30,7 @@ npm install
 npm run dev
 ```
 
-For AI image analysis, set `GEMINI_API_KEY` server-side. Do not expose it as a Vite variable.
+Copy `.env.example` to `.env` for local development. Vite environment variables are embedded at build time; never put private secrets in `VITE_*` variables. `GEMINI_API_KEY` must remain server-side.
 
 ## Android
 ```bash
@@ -32,10 +38,10 @@ npx cap add android
 npm run android:sync
 npx cap open android
 ```
-Build the APK from Android Studio after configuring the same Supabase URL and publishable key in the build environment.
+The native Google authentication integration is a required follow-up before enabling Google backup in a production APK.
 
-## Privacy and security
-- Supabase Auth identifies each user.
-- RLS enforces per-user access on the server.
-- Only the publishable/anon key belongs in the client; service role keys must remain secret.
-- Food photo estimates are estimates and require user confirmation.
+## Privacy and safety
+- Google Drive access is limited to the app-specific appDataFolder.
+- The app does not use a service account or store Google passwords.
+- Access tokens are not persisted by the app.
+- Food photo nutrition values are estimates and require user review.
