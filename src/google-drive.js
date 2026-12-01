@@ -1,4 +1,5 @@
-const CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID;
+// OAuth Client ID is public app configuration, not a secret.
+const CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID || "731089900311-2o1uchfbra79o8oimoit3vu23ndslv5e.apps.googleusercontent.com";
 const SCOPE = "openid email profile https://www.googleapis.com/auth/drive.appdata";
 const FILE_NAME = "ton-weight-loss-pro-backup.json";
 let tokenClient;
